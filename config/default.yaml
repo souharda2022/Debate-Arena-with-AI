@@ -1,0 +1,44 @@
+server:
+  host: "0.0.0.0"
+  port: 8420
+  log_level: "info"
+
+ollama:
+  base_url: "http://localhost:11434"
+  timeout: 600  # seconds — 70b needs time
+
+debate:
+  max_rounds: 5
+  max_tokens_per_turn: 512
+  temperature: 0.8
+  judge_temperature: 0.3
+  concurrent_debaters: 6
+
+topology:
+  embedding_model: "nomic-embed-text"       # primary embedder
+  secondary_embedding_model: "mxbai-embed-large"  # for cross-validation
+  umap_n_neighbors: 5
+  umap_min_dist: 0.1
+  umap_n_components: 3  # 3D opinion space
+  consensus_threshold: 0.05  # cosine distance below which = consensus
+  cluster_min_size: 2
+
+storage:
+  db_path: "data/debates.db"
+
+models:
+  judge: "deepseek-r1:32b"
+  debaters:
+    - name: "mistral:7b"
+      persona: "The Rationalist — argues from pure logic and evidence"
+    - name: "gemma:latest"
+      persona: "The Pragmatist — focuses on practical implications and feasibility"
+    - name: "llama3.2:latest"
+      persona: "The Devil's Advocate — challenges every assertion and finds edge cases"
+    - name: "deepseek-llm:7b"
+      persona: "The Systems Thinker — considers second-order effects and emergent properties"
+    - name: "qwen3-coder:latest"
+      persona: "The Engineer — argues from implementation experience and code-level reasoning"
+    - name: "gpt-oss:20b"
+      persona: "The Wild Card — makes unexpected connections and lateral arguments"
+

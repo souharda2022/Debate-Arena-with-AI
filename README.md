@@ -1,5 +1,8 @@
+<<<<<<< HEAD
 # Debate-Arena-with-AI
 
+=======
+>>>>>>> 95358fb (Clean commit - removed venv and temp repo)
 # ⚔️ Multi-Model Debate Arena
 
 **Orchestrate debates between local LLMs with real-time opinion-space topology tracking.**

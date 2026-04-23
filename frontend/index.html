@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Debate Arena — Multi-Model Consensus Engine</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Sans:wght@300;400;500;700&display=swap');
+
+  :root {
+    --bg-primary: #0a0a0f;
+    --bg-secondary: #12121a;
+    --bg-card: #16161f;
+    --bg-elevated: #1c1c28;
+    --border: #2a2a3a;
+    --border-active: #3d3d55;
+    --text-primary: #e8e8f0;
+    --text-secondary: #8888a0;
+    --text-muted: #555570;
+    --accent-cyan: #00e5ff;
+    --accent-magenta: #e040fb;
+    --accent-amber: #ffab00;
+    --accent-green: #00e676;
+    --accent-red: #ff5252;
+    --accent-blue: #448aff;
+    --glow-cyan: rgba(0, 229, 255, 0.15);
+    --glow-magenta: rgba(224, 64, 251, 0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Background grid effect ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 60px 60px;
+    opacity: 0.06;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── Layout ── */
+  .app { position: relative; z-index: 1; }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 32px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, var(--bg-secondary) 0%, transparent 100%);
+  }
+
+  .logo {
+    display: flex; align-items: center; gap: 14px;
+  }
+
+  .logo-icon {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, var(--accent-cyan), var(--accent-magenta));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    box-shadow: 0 0 20px var(--glow-cyan), 0 0 20px var(--glow-magenta);
+  }
+
+  .logo h1 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.5px;
+  }
+
+  .logo h1 span { color: var(--accent-cyan); }
+
+  .header-status {
+    display: flex; align-items: center; gap: 16px;
+  }
+
+  .status-badge {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 14px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    font-size: 13px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent-green);
+    animation: pulse 2s infinite;
+  }
+
+  .status-dot.inactive { background: var(--text-muted); animation: none; }
+  .status-dot.running { background: var(--accent-amber); }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* ── Main grid ── */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 340px 1fr 380px;
+    grid-template-rows: auto 1fr;
+    gap: 0;
+    height: calc(100vh - 73px);
+  }
+
+  /* ── Control panel (left) ── */
+  .control-panel {
+    grid-row: 1 / -1;
+    border-right: 1px solid var(--border);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    overflow-y: auto;
+    background: var(--bg-secondary);
+  }
+
+  .panel-section h3 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+
+  .input-group { margin-bottom: 14px; }
+
+  .input-group label {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+  }
+
+  .input-group input,
+  .input-group textarea,
+  .input-group select {
+    width: 100%;
+    padding: 10px 14px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 14px;
+    transition: border-color 0.2s;
+  }
+
+  .input-group textarea { resize: vertical; min-height: 80px; }
+  .input-group input:focus,
+  .input-group textarea:focus {
+    outline: none;
+    border-color: var(--accent-cyan);
+    box-shadow: 0 0 0 3px var(--glow-cyan);
+  }
+
+  .debater-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .debater-chip {
+    padding: 6px 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    cursor: pointer;
+    transition: all 0.2s;
+    user-select: none;
+  }
+
+  .debater-chip.selected {
+    border-color: var(--accent-cyan);
+    background: var(--glow-cyan);
+    color: var(--accent-cyan);
+  }
+
+  .debater-chip:hover { border-color: var(--border-active); }
+
+  .btn-launch {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 10px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .btn-launch.ready {
+    background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+    color: var(--bg-primary);
+    box-shadow: 0 4px 20px var(--glow-cyan);
+  }
+
+  .btn-launch.ready:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 30px var(--glow-cyan);
+  }
+
+  .btn-launch.running {
+    background: var(--bg-elevated);
+    border: 1px solid var(--accent-amber);
+    color: var(--accent-amber);
+    cursor: not-allowed;
+  }
+
+  .btn-launch:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* ── Center: topology + debate feed ── */
+  .center-area {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .topology-container {
+    height: 45%;
+    min-height: 300px;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    background: var(--bg-primary);
+  }
+
+  .topology-container canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .topology-overlay {
+    position: absolute;
+    top: 16px; left: 16px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+
+  .consensus-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border);
+    background: rgba(10, 10, 15, 0.8);
+  }
+
+  .consensus-badge.diverging { border-color: var(--accent-red); color: var(--accent-red); }
+  .consensus-badge.clustering { border-color: var(--accent-amber); color: var(--accent-amber); }
+  .consensus-badge.converging { border-color: var(--accent-blue); color: var(--accent-blue); }
+  .consensus-badge.consensus { border-color: var(--accent-green); color: var(--accent-green); }
+  .consensus-badge.deadlock { border-color: var(--text-muted); color: var(--text-muted); }
+
+  .topology-stats {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    background: rgba(10, 10, 15, 0.8);
+    padding: 6px 12px;
+    border-radius: 6px;
+    backdrop-filter: blur(8px);
+  }
+
+  /* Debate feed */
+  .debate-feed {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .round-divider {
+    display: flex; align-items: center; gap: 12px;
+    padding: 8px 0;
+  }
+
+  .round-divider::before, .round-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .round-divider span {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .argument-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    animation: fadeSlideIn 0.4s ease-out;
+  }
+
+  @keyframes fadeSlideIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .argument-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .argument-model {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .argument-persona {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-style: italic;
+  }
+
+  .argument-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .argument-content {
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--text-secondary);
+    white-space: pre-wrap;
+  }
+
+  .thinking-indicator {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+
+  .thinking-dots span {
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent-cyan);
+    animation: bounce 1.4s infinite ease-in-out both;
+  }
+
+  .thinking-dots span:nth-child(2) { animation-delay: 0.16s; }
+  .thinking-dots span:nth-child(3) { animation-delay: 0.32s; }
+
+  @keyframes bounce {
+    0%, 80%, 100% { transform: scale(0); opacity: 0.3; }
+    40% { transform: scale(1); opacity: 1; }
+  }
+
+  /* ── Right panel: scores + history ── */
+  .right-panel {
+    grid-column: 3;
+    grid-row: 1 / -1;
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg-secondary);
+  }
+
+  .scores-section {
+    padding: 20px;
+    border-bottom: 1px solid var(--border);
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  .score-round { margin-bottom: 20px; }
+
+  .score-round-header {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 10px;
+  }
+
+  .score-row {
+    display: grid;
+    grid-template-columns: 1fr repeat(5, 42px);
+    align-items: center;
+    gap: 4px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    margin-bottom: 4px;
+    background: var(--bg-card);
+  }
+
+  .score-row .model-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .score-cell {
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 3px;
+    border-radius: 4px;
+  }
+
+  .score-cell.high { color: var(--accent-green); background: rgba(0, 230, 118, 0.1); }
+  .score-cell.mid { color: var(--accent-amber); background: rgba(255, 171, 0, 0.1); }
+  .score-cell.low { color: var(--accent-red); background: rgba(255, 82, 82, 0.1); }
+
+  .score-header-row {
+    display: grid;
+    grid-template-columns: 1fr repeat(5, 42px);
+    gap: 4px;
+    padding: 4px 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    text-align: center;
+  }
+
+  .judge-summary-box {
+    margin-top: 10px;
+    padding: 12px;
+    background: var(--bg-card);
+    border-left: 3px solid var(--accent-magenta);
+    border-radius: 0 8px 8px 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+  }
+
+  /* Consensus timeline */
+  .consensus-timeline {
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+    max-height: 200px;
+  }
+
+  .timeline-bar {
+    display: flex; gap: 4px; align-items: end;
+    height: 60px; margin-top: 8px;
+  }
+
+  .timeline-segment {
+    flex: 1;
+    border-radius: 4px 4px 0 0;
+    min-height: 8px;
+    transition: height 0.5s ease;
+    position: relative;
+  }
+
+  .timeline-segment::after {
+    content: attr(data-round);
+    position: absolute;
+    bottom: -16px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--text-muted);
+  }
+
+  .timeline-segment.diverging { background: var(--accent-red); }
+  .timeline-segment.clustering { background: var(--accent-amber); }
+  .timeline-segment.converging { background: var(--accent-blue); }
+  .timeline-segment.consensus { background: var(--accent-green); }
+  .timeline-segment.deadlock { background: var(--text-muted); }
+
+  /* ── Final result overlay ── */
+  .result-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 10, 15, 0.9);
+    backdrop-filter: blur(12px);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .result-overlay.visible { display: flex; }
+
+  .result-card {
+    max-width: 640px;
+    width: 90%;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 40px;
+    animation: fadeSlideIn 0.5s ease-out;
+  }
+
+  .result-card h2 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 28px;
+    margin-bottom: 24px;
+    text-align: center;
+  }
+
+  .result-card h2 span { color: var(--accent-cyan); }
+
+  .result-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .result-stat {
+    text-align: center;
+    padding: 16px;
+    background: var(--bg-elevated);
+    border-radius: 10px;
+  }
+
+  .result-stat .value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--accent-cyan);
+  }
+
+  .result-stat .label {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: 4px;
+  }
+
+  .result-summary {
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--text-secondary);
+    margin-bottom: 24px;
+  }
+
+  .btn-close-result {
+    display: block;
+    margin: 0 auto;
+    padding: 12px 32px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text-primary);
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-close-result:hover { border-color: var(--accent-cyan); }
+
+  /* ── Empty state ── */
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: var(--text-muted);
+    text-align: center;
+    gap: 12px;
+    padding: 40px;
+  }
+
+  .empty-state .icon { font-size: 48px; opacity: 0.3; }
+  .empty-state p { font-size: 14px; max-width: 300px; line-height: 1.6; }
+
+  /* ── Debater color coding ── */
+  .dc-0 { --dc: #00e5ff; }
+  .dc-1 { --dc: #e040fb; }
+  .dc-2 { --dc: #00e676; }
+  .dc-3 { --dc: #ffab00; }
+  .dc-4 { --dc: #448aff; }
+  .dc-5 { --dc: #ff5252; }
+
+  .argument-card.dc-0 { border-left: 3px solid #00e5ff; }
+  .argument-card.dc-1 { border-left: 3px solid #e040fb; }
+  .argument-card.dc-2 { border-left: 3px solid #00e676; }
+  .argument-card.dc-3 { border-left: 3px solid #ffab00; }
+  .argument-card.dc-4 { border-left: 3px solid #448aff; }
+  .argument-card.dc-5 { border-left: 3px solid #ff5252; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--border-active); }
+
+  /* ── Responsive ── */
+  @media (max-width: 1200px) {
+    .main-grid { grid-template-columns: 280px 1fr 320px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Header -->
+  <header class="header">
+    <div class="logo">
+      <div class="logo-icon">⚔</div>
+      <h1>Debate <span>Arena</span></h1>
+    </div>
+    <div class="header-status">
+      <div class="status-badge" id="ollamaStatus">
+        <div class="status-dot inactive" id="ollamaDot"></div>
+        <span id="ollamaText">Checking Ollama...</span>
+      </div>
+      <div class="status-badge" id="wsStatus">
+        <div class="status-dot inactive" id="wsDot"></div>
+        <span>WebSocket</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Grid -->
+  <div class="main-grid">
+    <!-- Left: Controls -->
+    <div class="control-panel">
+      <div class="panel-section">
+        <h3>New Debate</h3>
+        <div class="input-group">
+          <label>Topic</label>
+          <textarea id="topicInput" placeholder="e.g. Is consciousness computable? Can AGI be aligned? Should we colonize Mars?"></textarea>
+        </div>
+        <div class="input-group">
+          <label>Context (optional)</label>
+          <input type="text" id="contextInput" placeholder="Additional framing or constraints...">
+        </div>
+        <div class="input-group">
+          <label>Rounds</label>
+          <input type="number" id="roundsInput" value="5" min="1" max="10">
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <h3>Debaters</h3>
+        <div class="debater-chips" id="debaterChips"></div>
+      </div>
+
+      <button class="btn-launch ready" id="launchBtn" onclick="startDebate()">
+        ⚔ Launch Debate
+      </button>
+
+      <div class="panel-section">
+        <h3>Past Debates</h3>
+        <div id="pastDebates" style="font-size:13px; color: var(--text-muted);">Loading...</div>
+      </div>
+    </div>
+
+    <!-- Center: Topology + Feed -->
+    <div class="center-area">
+      <div class="topology-container">
+        <canvas id="topologyCanvas"></canvas>
+        <div class="topology-overlay">
+          <div class="consensus-badge" id="consensusBadge" style="display:none;">
+            <span id="consensusIcon">🔀</span>
+            <span id="consensusText">—</span>
+          </div>
+          <div class="topology-stats" id="topologyStats" style="display:none;"></div>
+        </div>
+      </div>
+      <div class="debate-feed" id="debateFeed">
+        <div class="empty-state">
+          <div class="icon">⚔</div>
+          <p>Configure a topic and launch a debate to watch multiple AI models argue, evolve, and (maybe) reach consensus.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Scores -->
+    <div class="right-panel">
+      <div class="scores-section" id="scoresSection">
+        <div class="panel-section">
+          <h3>Judge's Scores</h3>
+        </div>
+        <div id="scoresContainer">
+          <div class="empty-state" style="padding:20px;">
+            <p style="font-size:13px;">Scores will appear as the judge evaluates each round.</p>
+          </div>
+        </div>
+      </div>
+      <div class="consensus-timeline">
+        <div class="panel-section"><h3>Consensus Timeline</h3></div>
+        <div class="timeline-bar" id="timelineBar"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Result Overlay -->
+<div class="result-overlay" id="resultOverlay">
+  <div class="result-card">
+    <h2>🏆 Debate <span>Complete</span></h2>
+    <div class="result-stats">
+      <div class="result-stat">
+        <div class="value" id="resultWinner">—</div>
+        <div class="label">Winner</div>
+      </div>
+      <div class="result-stat">
+        <div class="value" id="resultConsensus">—</div>
+        <div class="label">Final State</div>
+      </div>
+      <div class="result-stat">
+        <div class="value" id="resultScore">—</div>
+        <div class="label">Consensus Score</div>
+      </div>
+    </div>
+    <div class="result-summary" id="resultSummary"></div>
+    <button class="btn-close-result" onclick="closeResult()">Close</button>
+  </div>
+</div>
+
+<script>
+// ── State ──
+const DEBATER_COLORS = ['#00e5ff','#e040fb','#00e676','#ffab00','#448aff','#ff5252'];
+let ws = null;
+let config = null;
+let selectedDebaters = new Set();
+let debateRunning = false;
+let allTopologyPoints = [];
+let currentRound = 0;
+let debaterColorMap = {};
+
+// ── Init ──
+document.addEventListener('DOMContentLoaded', async () => {
+  await checkHealth();
+  await loadConfig();
+  await loadPastDebates();
+  connectWebSocket();
+  initTopologyCanvas();
+});
+
+async function checkHealth() {
+  try {
+    const resp = await fetch('/api/health');
+    const data = await resp.json();
+    const dot = document.getElementById('ollamaDot');
+    const text = document.getElementById('ollamaText');
+    if (data.status === 'ok') {
+      dot.className = 'status-dot';
+      text.textContent = `Ollama · ${data.models} models`;
+    } else {
+      dot.className = 'status-dot inactive';
+      text.textContent = 'Ollama unreachable';
+    }
+  } catch { }
+}
+
+async function loadConfig() {
+  try {
+    const resp = await fetch('/api/config');
+    config = await resp.json();
+    renderDebaterChips();
+  } catch { }
+}
+
+function renderDebaterChips() {
+  const container = document.getElementById('debaterChips');
+  container.innerHTML = '';
+  config.debaters.forEach((d, i) => {
+    const chip = document.createElement('div');
+    chip.className = 'debater-chip selected';
+    chip.textContent = d.name.split(':')[0];
+    chip.title = d.persona;
+    chip.style.borderColor = DEBATER_COLORS[i % DEBATER_COLORS.length] + '60';
+    selectedDebaters.add(d.name);
+    debaterColorMap[d.name] = i % DEBATER_COLORS.length;
+    chip.onclick = () => {
+      if (selectedDebaters.has(d.name)) {
+        selectedDebaters.delete(d.name);
+        chip.classList.remove('selected');
+      } else {
+        selectedDebaters.add(d.name);
+        chip.classList.add('selected');
+      }
+    };
+    container.appendChild(chip);
+  });
+}
+
+async function loadPastDebates() {
+  try {
+    const resp = await fetch('/api/debates');
+    const debates = await resp.json();
+    const container = document.getElementById('pastDebates');
+    if (!debates.length) { container.textContent = 'No debates yet.'; return; }
+    container.innerHTML = debates.slice(0, 8).map(d =>
+      `<div style="padding:8px 0;border-bottom:1px solid var(--border);cursor:pointer;" onclick="viewDebate('${d.id}')">
+        <div style="font-size:13px;color:var(--text-primary)">${d.topic.slice(0,50)}</div>
+        <div style="font-size:11px;color:var(--text-muted)">${d.status} · ${d.consensus || '—'}</div>
+      </div>`
+    ).join('');
+  } catch { }
+}
+
+// ── WebSocket ──
+function connectWebSocket() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}/ws`);
+  const dot = document.getElementById('wsDot');
+
+  ws.onopen = () => { dot.className = 'status-dot'; };
+  ws.onclose = () => {
+    dot.className = 'status-dot inactive';
+    setTimeout(connectWebSocket, 3000);
+  };
+  ws.onerror = () => { dot.className = 'status-dot inactive'; };
+
+  ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    handleEvent(msg.event, msg.data);
+  };
+
+  // Keepalive
+  setInterval(() => {
+    if (ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: 'ping' }));
+    }
+  }, 30000);
+}
+
+// ── Event Handler ──
+function handleEvent(event, data) {
+  switch (event) {
+    case 'debate_started':
+      debateRunning = true;
+      updateLaunchBtn();
+      clearFeed();
+      addFeedItem(`<div style="text-align:center;padding:16px;color:var(--text-muted);">
+        Debate started with ${data.debaters.length} debaters · ${data.rounds} rounds
+      </div>`);
+      break;
+
+    case 'round_started':
+      currentRound = data.round;
+      addFeedItem(`<div class="round-divider"><span>Round ${data.round}</span></div>`);
+      break;
+
+    case 'debater_thinking':
+      showThinking(data.debater);
+      break;
+
+    case 'argument_generated':
+      removeThinking(data.debater);
+      const ci = debaterColorMap[data.debater] ?? 0;
+      addFeedItem(`<div class="argument-card dc-${ci}">
+        <div class="argument-header">
+          <div>
+            <div class="argument-model" style="color:${DEBATER_COLORS[ci]}">${data.debater}</div>
+            <div class="argument-persona">${data.persona}</div>
+          </div>
+          <div class="argument-meta">${data.tokens} tok · ${(data.time_ms/1000).toFixed(1)}s</div>
+        </div>
+        <div class="argument-content">${escapeHtml(data.content)}</div>
+      </div>`);
+      break;
+
+    case 'topology_update':
+      allTopologyPoints = data.all_points || [];
+      updateTopologyBadge(data);
+      updateTimeline(data);
+      drawTopology();
+      break;
+
+    case 'judgments':
+      renderScores(data);
+      break;
+
+    case 'debate_completed':
+      debateRunning = false;
+      updateLaunchBtn();
+      showResult(data);
+      loadPastDebates();
+      break;
+
+    case 'debate_error':
+      debateRunning = false;
+      updateLaunchBtn();
+      addFeedItem(`<div style="padding:16px;color:var(--accent-red);">Error: ${data.error}</div>`);
+      break;
+  }
+}
+
+// ── Launch ──
+async function startDebate() {
+  if (debateRunning) return;
+  const topic = document.getElementById('topicInput').value.trim();
+  if (!topic) { alert('Enter a debate topic.'); return; }
+
+  const body = {
+    topic,
+    context: document.getElementById('contextInput').value.trim() || null,
+    max_rounds: parseInt(document.getElementById('roundsInput').value) || 5,
+    debater_names: [...selectedDebaters],
+  };
+
+  try {
+    const resp = await fetch('/api/debates', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (!resp.ok) {
+      const err = await resp.json();
+      alert(err.error || 'Failed to start debate');
+    }
+  } catch (e) {
+    alert('Failed to connect to server');
+  }
+}
+
+// ── Feed Helpers ──
+function clearFeed() {
+  document.getElementById('debateFeed').innerHTML = '';
+  document.getElementById('scoresContainer').innerHTML = '';
+  document.getElementById('timelineBar').innerHTML = '';
+  allTopologyPoints = [];
+  currentRound = 0;
+}
+
+function addFeedItem(html) {
+  const feed = document.getElementById('debateFeed');
+  const div = document.createElement('div');
+  div.innerHTML = html;
+  feed.appendChild(div.firstElementChild);
+  feed.scrollTop = feed.scrollHeight;
+}
+
+function showThinking(debater) {
+  addFeedItem(`<div class="thinking-indicator" data-thinking="${debater}">
+    <div class="thinking-dots"><span></span><span></span><span></span></div>
+    ${debater} is thinking...
+  </div>`);
+}
+
+function removeThinking(debater) {
+  const el = document.querySelector(`[data-thinking="${debater}"]`);
+  if (el) el.remove();
+}
+
+function updateLaunchBtn() {
+  const btn = document.getElementById('launchBtn');
+  if (debateRunning) {
+    btn.className = 'btn-launch running';
+    btn.textContent = '⏳ Debate in progress...';
+    btn.disabled = true;
+  } else {
+    btn.className = 'btn-launch ready';
+    btn.textContent = '⚔ Launch Debate';
+    btn.disabled = false;
+  }
+}
+
+function escapeHtml(text) {
+  const d = document.createElement('div');
+  d.textContent = text;
+  return d.innerHTML;
+}
+
+// ── Topology Visualization (2D projection of 3D) ──
+let topoCanvas, topoCtx;
+let rotationAngle = 0;
+let animFrame;
+
+function initTopologyCanvas() {
+  topoCanvas = document.getElementById('topologyCanvas');
+  topoCtx = topoCanvas.getContext('2d');
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+  animateTopology();
+}
+
+function resizeCanvas() {
+  const rect = topoCanvas.parentElement.getBoundingClientRect();
+  topoCanvas.width = rect.width * devicePixelRatio;
+  topoCanvas.height = rect.height * devicePixelRatio;
+  topoCtx.scale(devicePixelRatio, devicePixelRatio);
+  topoCanvas.style.width = rect.width + 'px';
+  topoCanvas.style.height = rect.height + 'px';
+}
+
+function animateTopology() {
+  rotationAngle += 0.003;
+  drawTopology();
+  animFrame = requestAnimationFrame(animateTopology);
+}
+
+function drawTopology() {
+  const w = topoCanvas.width / devicePixelRatio;
+  const h = topoCanvas.height / devicePixelRatio;
+  topoCtx.clearRect(0, 0, w, h);
+
+  if (!allTopologyPoints.length) {
+    topoCtx.fillStyle = '#555570';
+    topoCtx.font = '14px DM Sans';
+    topoCtx.textAlign = 'center';
+    topoCtx.fillText('Opinion space will render here during debates', w/2, h/2);
+    return;
+  }
+
+  const cx = w / 2, cy = h / 2;
+  const scale = Math.min(w, h) * 0.3;
+
+  // Find data bounds for normalization
+  let minX=Infinity, maxX=-Infinity, minY=Infinity, maxY=-Infinity, minZ=Infinity, maxZ=-Infinity;
+  for (const p of allTopologyPoints) {
+    minX=Math.min(minX,p.x); maxX=Math.max(maxX,p.x);
+    minY=Math.min(minY,p.y); maxY=Math.max(maxY,p.y);
+    minZ=Math.min(minZ,p.z); maxZ=Math.max(maxZ,p.z);
+  }
+  const rangeX = maxX-minX || 1, rangeY = maxY-minY || 1, rangeZ = maxZ-minZ || 1;
+
+  // Project with rotation
+  const cos = Math.cos(rotationAngle), sin = Math.sin(rotationAngle);
+  const projected = allTopologyPoints.map(p => {
+    const nx = (p.x - minX) / rangeX * 2 - 1;
+    const ny = (p.y - minY) / rangeY * 2 - 1;
+    const nz = (p.z - minZ) / rangeZ * 2 - 1;
+    // Rotate around Y axis
+    const rx = nx * cos - nz * sin;
+    const rz = nx * sin + nz * cos;
+    const depth = rz;
+    return {
+      sx: cx + rx * scale,
+      sy: cy + ny * scale * 0.8,
+      depth,
+      debater: p.debater,
+      id: p.argument_id,
+    };
+  });
+
+  // Sort by depth (far first)
+  projected.sort((a, b) => a.depth - b.depth);
+
+  // Draw connections between same debater
+  topoCtx.lineWidth = 0.5;
+  const byDebater = {};
+  projected.forEach(p => {
+    (byDebater[p.debater] = byDebater[p.debater] || []).push(p);
+  });
+  for (const [debater, points] of Object.entries(byDebater)) {
+    const ci = debaterColorMap[debater] ?? 0;
+    topoCtx.strokeStyle = DEBATER_COLORS[ci] + '30';
+    topoCtx.beginPath();
+    points.forEach((p, i) => {
+      if (i === 0) topoCtx.moveTo(p.sx, p.sy);
+      else topoCtx.lineTo(p.sx, p.sy);
+    });
+    topoCtx.stroke();
+  }
+
+  // Draw points
+  for (const p of projected) {
+    const ci = debaterColorMap[p.debater] ?? 0;
+    const color = DEBATER_COLORS[ci];
+    const alpha = 0.5 + (p.depth + 1) * 0.25;
+    const radius = 4 + (p.depth + 1) * 2;
+
+    // Glow
+    topoCtx.beginPath();
+    topoCtx.arc(p.sx, p.sy, radius * 2.5, 0, Math.PI * 2);
+    topoCtx.fillStyle = color + '15';
+    topoCtx.fill();
+
+    // Point
+    topoCtx.beginPath();
+    topoCtx.arc(p.sx, p.sy, radius, 0, Math.PI * 2);
+    topoCtx.fillStyle = color + Math.round(alpha * 255).toString(16).padStart(2, '0');
+    topoCtx.fill();
+  }
+
+  // Legend
+  const legendY = h - 20;
+  let legendX = 12;
+  topoCtx.font = '10px JetBrains Mono';
+  for (const [debater, ci_idx] of Object.entries(debaterColorMap)) {
+    if (!allTopologyPoints.some(p => p.debater === debater)) continue;
+    const color = DEBATER_COLORS[ci_idx];
+    topoCtx.fillStyle = color;
+    topoCtx.fillRect(legendX, legendY - 6, 8, 8);
+    topoCtx.fillStyle = '#8888a0';
+    topoCtx.textAlign = 'left';
+    const label = debater.split(':')[0];
+    topoCtx.fillText(label, legendX + 12, legendY + 1);
+    legendX += topoCtx.measureText(label).width + 24;
+  }
+}
+
+function updateTopologyBadge(data) {
+  const badge = document.getElementById('consensusBadge');
+  const stats = document.getElementById('topologyStats');
+  badge.style.display = 'inline-flex';
+  stats.style.display = 'block';
+
+  const icons = { diverging:'🔀', clustering:'🫧', converging:'🎯', consensus:'🤝', deadlock:'🔒' };
+  document.getElementById('consensusIcon').textContent = icons[data.consensus_state] || '❓';
+  document.getElementById('consensusText').textContent =
+    `${data.consensus_state.toUpperCase()} · ${(data.consensus_score * 100).toFixed(1)}%`;
+  badge.className = `consensus-badge ${data.consensus_state}`;
+
+  stats.innerHTML = `Round ${data.round} · Avg dist: ${data.avg_distance.toFixed(4)}` +
+    (data.drift !== null ? ` · Drift: ${data.drift > 0 ? '+' : ''}${data.drift.toFixed(4)}` : '');
+}
+
+function updateTimeline(data) {
+  const bar = document.getElementById('timelineBar');
+  const seg = document.createElement('div');
+  const height = Math.max(10, data.consensus_score * 100);
+  seg.className = `timeline-segment ${data.consensus_state}`;
+  seg.style.height = height + '%';
+  seg.setAttribute('data-round', 'R' + data.round);
+  seg.title = `${data.consensus_state} (${(data.consensus_score*100).toFixed(1)}%)`;
+  bar.appendChild(seg);
+}
+
+// ── Scores ──
+function renderScores(data) {
+  const container = document.getElementById('scoresContainer');
+  const section = document.createElement('div');
+  section.className = 'score-round';
+  section.innerHTML = `
+    <div class="score-round-header">Round ${data.round}</div>
+    <div class="score-header-row">
+      <div></div><div>COH</div><div>NOV</div><div>PER</div><div>EVI</div><div>ALL</div>
+    </div>
+    ${data.scores.map(s => {
+      const sc = (v) => {
+        const cls = v >= 7 ? 'high' : v >= 4 ? 'mid' : 'low';
+        return `<div class="score-cell ${cls}">${v.toFixed(1)}</div>`;
+      };
+      return `<div class="score-row">
+        <div class="model-name">${s.debater.split(':')[0]}</div>
+        ${sc(s.coherence)}${sc(s.novelty)}${sc(s.persuasiveness)}${sc(s.evidence_quality)}${sc(s.overall)}
+      </div>`;
+    }).join('')}
+    <div class="judge-summary-box">${escapeHtml(data.summary).slice(0, 400)}</div>
+  `;
+  container.appendChild(section);
+  container.scrollTop = container.scrollHeight;
+}
+
+// ── Result ──
+function showResult(data) {
+  document.getElementById('resultWinner').textContent = (data.winner || '—').split(':')[0];
+  document.getElementById('resultConsensus').textContent = data.consensus || '—';
+  document.getElementById('resultScore').textContent =
+    data.consensus_score != null ? (data.consensus_score * 100).toFixed(1) + '%' : '—';
+  document.getElementById('resultSummary').textContent = data.summary || '';
+  document.getElementById('resultOverlay').classList.add('visible');
+}
+
+function closeResult() {
+  document.getElementById('resultOverlay').classList.remove('visible');
+}
+
+async function viewDebate(id) {
+  try {
+    const resp = await fetch(`/api/debates/${id}`);
+    const d = await resp.json();
+    if (d.final_summary) {
+      showResult({
+        winner: d.winner, consensus: d.final_consensus,
+        consensus_score: d.final_consensus_score, summary: d.final_summary,
+      });
+    }
+  } catch {}
+}
+</script>
+</body>
+</html>

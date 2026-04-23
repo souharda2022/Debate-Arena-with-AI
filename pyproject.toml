@@ -1,0 +1,12 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.backends._legacy:_Backend"
+
+[project]
+name = "debate-arena"
+version = "1.0.0"
+description = "Multi-Model Debate Arena with Emergent Consensus Topology Tracking"
+requires-python = ">=3.10"
+
+[tool.setuptools.packages.find]
+where = ["src"]
